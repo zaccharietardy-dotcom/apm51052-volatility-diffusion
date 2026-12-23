@@ -5,15 +5,18 @@ CONFIG ?= configs/full.yaml
 SEEDS  ?= 0 1 2
 PY     := uv run python
 RUN    := $(PY) -m voldiff.pipeline
-FIGS   := for_slides market trajectory rollout arbitrage hedging reweighting loss tables
+FIGS   := for_slides market trajectory rollout law arbitrage hedging reweighting loss tables
 
-BASE   := $(foreach s,$(SEEDS),base_$(s))
-MODELS := $(BASE) $(foreach s,$(SEEDS),s10_$(s))
-TUNED  := $(foreach s,$(SEEDS),base_$(s)_ft-physical base_$(s)_ft-standardised)
+# the main variant is written once, in the configuration. The levels version (base) always goes with it
+MAIN   := $(shell sed -n 's/^main: *//p' $(CONFIG))
+JUDGED := $(sort base $(MAIN))
+MODELS := $(foreach v,$(JUDGED) s10,$(foreach s,$(SEEDS),$(v)_$(s)))
+TUNED  := $(foreach v,$(JUDGED),$(foreach s,$(SEEDS),$(v)_$(s)_ft-physical)) $(foreach s,$(SEEDS),$(MAIN)_$(s)_ft-standardised)
 GEN    := $(MODELS) $(TUNED)
-SCEN   := pca-var oracle $(GEN)
+REFS   := $(foreach r,pca-var historical oracle,$(r) $(r)_1 $(r)_2)
+MAINS  := $(foreach v,$(JUDGED),$(foreach s,$(SEEDS),$(v)_$(s)))
 
-.PHONY: slides setup test lint toy data sweep train finetune sample evaluate figures full fast notebook report $(addprefix fig-,$(FIGS) toy)
+.PHONY: slides setup test lint toy data sweep train finetune sample evaluate figures full fast notebook report $(addprefix fig-,$(FIGS) toy sweep)
 
 setup:
 	uv sync
@@ -42,12 +45,14 @@ finetune:
 
 sample:
 	$(RUN) sample --config $(CONFIG) --tags $(GEN)
-	$(RUN) rollout --config $(CONFIG) --tags base_0
+	$(RUN) rollout --config $(CONFIG) --tags $(MAIN)_0
 
 evaluate:
-	$(RUN) law --config $(CONFIG) --tags pca-var $(GEN)
-	$(RUN) hedge --config $(CONFIG) --tags unhedged delta delta-vega oracle-exact $(SCEN) $(addsuffix +rw,$(SCEN))
+	$(RUN) law --config $(CONFIG) --tags pca-var historical $(GEN)
+	$(RUN) hedge --config $(CONFIG) --tags unhedged delta delta-vega oracle-exact $(REFS) $(GEN)
+	$(RUN) hedge --config $(CONFIG) --tags $(foreach m,pca-var oracle $(MAINS),$(m)+rw $(m)+a0 $(m)+a0+rw)
 	$(RUN) table --config $(CONFIG)
+	$(PY) scripts/verdict.py --config $(CONFIG)
 
 # --- figures and tables ---------------------------------------------------------------
 fig-toy:
@@ -56,7 +61,10 @@ fig-toy:
 $(addprefix fig-,$(FIGS)):
 	$(PY) scripts/figures.py $(@:fig-%=%) --config $(CONFIG)
 
-figures: fig-toy $(addprefix fig-,$(FIGS))
+fig-sweep:
+	$(PY) scripts/figures.py sweep --config $(CONFIG)
+
+figures: fig-toy fig-sweep $(addprefix fig-,$(FIGS))
 
 full: toy data sweep train finetune sample evaluate figures
 
