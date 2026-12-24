@@ -7,7 +7,7 @@ their scenarios were evaluated. Later changes are listed at the bottom, never ma
 and the hedging errors of the reference methods (unhedged, delta, delta-vega, Gaussian scenarios,
 true law). The thresholds below are therefore blind for the diffusion models only.
 
-**Never used for a choice:** the five test paths. The network setting was chosen on the validation path.
+**Never used for a choice:** the five test paths. The network setting was chosen on the validation path. (One qualification: change 3.)
 
 ## Main questions
 
@@ -38,6 +38,36 @@ An interval that contains 0 is never read as "equal". It means "not shown".
 Everything else is descriptive: other quantiles, the VaR of the paper, standard deviation, single
 moneyness levels, noise offset s = 10, reward on standardised surfaces, the two features made mostly of
 quote noise, the drift of the scenarios. It is reported without a claim of significance.
+
+## Reading grid of the final run
+
+Written on 24 December 2026, before the final training starts. It changes no rule for a "yes". It says which printed number answers each question
+and which sentence follows. "Yes" always means yes for the three training seeds. With one or two seeds out of three, the report
+writes "not shown: the answer depends on the training seed" and gives the three values.
+
+The answer of the project is the one of the main variant (`moves`). The levels version (`base`) is the comparison with the
+paper. A failure of one is never replaced by a success of the other.
+
+| | Line of `verdict.csv` | Yes if | Sentence if yes | Sentence if no |
+|---|---|---|---|---|
+| Q1a | `Q1 recovered`, worst of the three features | ratio at most 1.5 | the law of tomorrow is recovered on these three features | it is not recovered, the ratio is given |
+| Q1b | `Q1 better than Gaussian`, worst of the three features | ratio below 1 | closer to the true law than Gaussian scenarios | not closer on every feature, the failing ones are named |
+| Q2a | `Q2 fall of the mean penalty` and `Q2 fall of the butterfly frequency` | both at least 0.5 | fine-tuning removes most static arbitrage | it does not halve both, the two falls are given |
+| Q2b | `Q2 growth of the distance` | at most 0.1 | without damage to the law on these features | the law is damaged, or damage is not excluded |
+| Q3a | `Q3 better than pca-var` and `Q3 better than historical` | both intervals entirely below 0 | the model is useful for hedging in this market | its use is not shown against methods without a network |
+| Q3b | `Q3 better than delta-vega` | interval entirely below 0 | better than the classical hedge | not shown |
+| Q3c | `Q3 close to the true law` | interval entirely below 0.5 point | little remains to be gained | the gap to the true law is given |
+| Q4 | `Q4 reweighting, free A` and `Q4 reweighting, A = 0`, read separately | interval entirely below 0 | reweighting helps in that setting | no gain shown in that setting |
+
+If an interval lies entirely above 0 in Q3a, Q3b or Q4, the report writes "worse", not "not shown".
+
+**Checked before any reading.** All scenario files exist, have the same shape and contain finite numbers. The reference rows must
+be those already published (delta-vega 5.03, Gaussian 3.67, historical 3.95, true law 2.95). If one has moved, the run is
+investigated before the diffusion models are read.
+
+**What this run cannot answer.** One simulated market, one structure of target options, no real quotes. The networks train with
+smaller fine-tuning than in the paper. A failure here does not show that the method of the paper fails on real data. A success
+does not show that it works there.
 
 ## Changes
 
@@ -119,3 +149,40 @@ quote noise, the drift of the scenarios. It is reported without a claim of signi
    isolated numbers quoted in the report. `results/full/data.json` was still using an older threshold (any violation above rounding), it now uses 1e-4
    like the rest. In figures, the models are called "levels" and "moves", since our levels version does not use the
    noise schedule and the output of the authors.
+15. **24 December 2026, before the final training starts. Reading grid added.** It fixes in advance the sentence that follows each
+   outcome. No question, measure or threshold changes.
+16. **24 December 2026, after the results of the reference methods, before any evaluation of the diffusion models. A wrong
+   explanation, two controls.** A reader of the draft found that the scenario price changes start from today's noisy quotes. Even
+   under the true law, all scenarios then share a common move, which A absorbs. Our draft blamed the finite number of scenarios. `scripts/drift.py`
+   tests both points with the true law only. Fixed before running it:
+   - Quote noise: the cost of A = 0 is measured again with clean quotes (today's surface and scenarios without noise). If its 95 %
+     interval contains 0 or its value is less than half of the cost with noisy quotes, we write that the noise is the main reason. Otherwise we do not give a reason.
+   - Known drift: 0, 0.25, 0.5 and 1 daily standard deviation, added to the index return of every scenario, with the four hedges
+     of Q4. All values are reported. A gain or a loss is stated only if the paired 95 % interval excludes 0.
+   - No model, question, measure or threshold of Q1 to Q4 changes.
+   - *Outcome, the same day (`results/full/drift.csv`).* With clean quotes the cost of A = 0 is -0.04 [-0.14, 0.02] instead of 0.56: the quote
+     noise is the main reason. With a free A, a drift of 0.5 and 1 standard deviation costs 0.24 and 0.85 point. The effect called
+     small in change 12 is therefore small only for a small drift. Reweighting lowers the loss by 0.26 and 0.45 point at these two values.
+17. **24 December 2026, before any evaluation of the diffusion models. One qualification, two additions to the report.**
+   - The idea of generating moves came after the remark of change 3, which was based on test scenarios of discarded models. The choice between the seven
+     settings used the validation path only, but the list itself was influenced by this remark. The report now says so.
+   - The report will also give the butterfly frequency before fine-tuning, next to that of the training data, and the change of our loss and
+     of the 1 % VaR caused by fine-tuning, because the paper makes these two comparisons. They are descriptive and have no threshold.
+18. **24 December 2026, 4 am. An early look, by mistake.** `scripts/checks.py` was run to refresh the numbers of the reference methods.
+   It also printed one number per final model of moves, before the planned opening of the test: the average index move of its scenarios on test dates,
+   0.19, 0.15 and 0.16 daily standard deviation for the three trainings, against 0.08 for the true law. This number is descriptive. It has no threshold
+   and enters no rule. No model, rule, measure or setting was changed after it. No distance, penalty or hedging loss of these models was seen.
+19. **24 December 2026, before any evaluation of the diffusion models. One addition: the authors' settings.** Our levels version uses the output v and
+   the offset 0.008. A reader rightly objected that the authors' own settings were never trained. We add them as a separate model, `authors`. It
+   starts only when all other results are written. It answers none of Q1 to Q4, and no sentence about the other models depends on it.
+   - *Settings*, read in the authors' repository at commit 479a920 (`adapted_sequential_diffusion/config.py` and the training command of the README): levels, output Z0,
+     offset 10, 200 steps, dropout 0.1, batches of 256, 1000 passes over the data (17 000 steps), learning rate 7e-5 with a warm-up over 1600/3000 of the
+     training then a cosine decay to 1e-6, weight decay 0.01, averaged weights, last weights kept without selection.
+   - *What still differs:* our network code, a fixed past of 21 days instead of a random day of a 22-day window, four noise draws per window
+     instead of one, full precision, one normalisation for all days of the window. No fine-tuning and no reweighting of this model.
+   - *Three trainings*, seeds 0, 1 and 2. If fewer are finished on 30 December in the evening, the report says how many and gives no yes or no answer.
+   - *Rules, rows "Added" of `verdict.csv`.* Each yes needs the three trainings. (a) "Recovered": the rule of Q1. (b) "Closer to the truth than our levels
+     version": on each of the three features, its distance is smaller than that of the best of our three trainings. (c) "Hedges better than our levels
+     version" and (d) "better than Gaussian scenarios": the interval of the paired difference of the 95 % loss is below 0, at the level 97.5 % (two comparisons). An
+     interval above 0 for the three trainings is written "worse". Everything else is written "not shown".
+   - *Check:* the rows of all other models in `law.csv`, `arbitrage.csv` and `hedging.csv` must be the same before and after. Otherwise the earlier files are put back.

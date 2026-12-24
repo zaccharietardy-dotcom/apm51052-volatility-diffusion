@@ -26,12 +26,12 @@ LABEL = {
     "historical": "Historical moves", "moves": "Diffusion, moves",
     "moves-ft-physical": "Moves, fine-tuned", "moves-ft-standardised": "Moves, fine-tuned (std. reward)",
     "oracle": "True law (grid)", "oracle-exact": "True law (exact)", "base": "Diffusion, levels",
-    "s10": "Levels, $s=10$", "ft-physical": "Levels, fine-tuned", "ft-standardised": "Levels, fine-tuned (std. reward)",
+    "s10": "Levels, $s=10$", "authors": "Levels, authors' settings", "ft-physical": "Levels, fine-tuned", "ft-standardised": "Levels, fine-tuned (std. reward)",
     "training": "Training data", "true-redraw": "True law (second sample)",
 }
-ORDER = ["unhedged", "delta", "delta-vega", "historical", "pca-var", "base", "moves", "ft-physical", "ft-standardised", "moves-ft-physical", "moves-ft-standardised", "s10", "oracle", "oracle-exact"]
+ORDER = ["unhedged", "delta", "delta-vega", "historical", "pca-var", "base", "moves", "ft-physical", "ft-standardised", "moves-ft-physical", "moves-ft-standardised", "s10", "authors", "oracle", "oracle-exact"]
 COLOR = {"training": MUTED, "true-redraw": MUTED, "pca-var": YELLOW, "historical": GREEN, "base": BLUE, "moves": MAGENTA, "s10": VIOLET,
-         "ft-physical": ORANGE, "ft-standardised": AQUA, "moves-ft-physical": RED, "moves-ft-standardised": INK}
+         "ft-physical": ORANGE, "ft-standardised": AQUA, "moves-ft-physical": RED, "authors": "#8a5a2b", "moves-ft-standardised": INK}
 FIG, TAB = Path("report/figures"), Path("report/tables")
 
 plt.rcParams.update({
@@ -75,12 +75,12 @@ def toy(_):
         ax[0].plot(x, pdf, color=col, label=f"last value {c:+.1f}")
     ax[0].set(title="Generated (bars) and true (lines) law", xlabel="next value", ylabel="density", ylim=(0, 1.0))
     ax[0].legend(loc="upper center", ncol=2)
-    names = {"v_0.008": ("$v$, $s=0.008$", BLUE, "-"), "x0_0.008": ("$x_0$, $s=0.008$", BLUE, "--"),
-             "v_10": ("$v$, $s=10$", ORANGE, "-"), "x0_10": ("$x_0$, $s=10$", ORANGE, "--")}
+    names = {"v_0.008": ("$v$, $s=0.008$", BLUE, "-"), "x0_0.008": ("$Z_0$, $s=0.008$", BLUE, "--"),
+             "v_10": ("$v$, $s=10$", ORANGE, "-"), "x0_10": ("$Z_0$, $s=10$", ORANGE, "--")}
     for f, (lab, col, ls) in names.items():
         t = pd.read_csv(res / f"score_{f}.csv")
         ax[1].plot(t.sigma, t.relative_score_error, ls, color=col, label=lab, marker="o", ms=3)
-    ax[1].set(xscale="log", yscale="log", title="Relative score error", xlabel=r"noise level $\sqrt{1-\bar\alpha_k}$")
+    ax[1].set(xscale="log", yscale="log", title="Relative score error", xlabel=r"noise level $\beta$")
     ax[1].legend(loc="center left", bbox_to_anchor=(1, 0.5), handlelength=3)
     save(fig, "toy")
 
@@ -189,7 +189,7 @@ def arbitrage(run):
         ax.set_xticks([0, 1e-6, 1e-4, 1e-2, 1])
     axes[0].set_ylabel("P(violation > $x$)")
     h, lab = axes[0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="lower center", ncol=6, bbox_to_anchor=(0.5, -0.1), columnspacing=1)
+    fig.legend(h, lab, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.17), columnspacing=1.5)
     fig.tight_layout()
     save(fig, "arbitrage")
 
@@ -217,13 +217,14 @@ def hedging(run):
     w, c = hedging_rows(run), hedging_rows(run, "cumulative")
     fams = [f for f in ORDER if f != "unhedged" and f in set(w[w.option == ""].fam)]
     fig, axes = plt.subplots(1, 2, figsize=(6.8, 0.33 * len(fams) + 1.0), sharey=True)
-    for ax, t, col, name in ((axes[0], w, "q95", "Worst-side loss, 95% quantile (points)"),
-                             (axes[1], c, "var1", "1% VaR of the authors' code (points)")):
+    for ax, t, col, name in ((axes[0], w, "q95", "Worst-side loss, exceeded in 5% of cases"),
+                             (axes[1], c, "var1", "1% VaR of the authors' code")):
         for y, f in enumerate(reversed(fams)):
             dots(ax, y, t[(t.fam == f) & (t.option == "")], col, COLOR.get(f, MUTED))
         ax.set(title=name, ylim=(-0.6, len(fams) - 0.4)), ax.set_xlim(left=0), ax.grid(axis="y", visible=False)
     axes[0].set_yticks(range(len(fams)), [LABEL[f] for f in reversed(fams)])
     axes[0].tick_params(axis="y", labelcolor=INK, length=0)
+    fig.supxlabel("points, index at 3000", fontsize=9)
     fig.tight_layout()
     save(fig, "hedging")
 
@@ -238,9 +239,10 @@ def reweighting(run):
         for k, (o, lab, col) in enumerate(kinds):
             rows = t[(t.fam == f) & (t.option == o)]
             yk = y + 0.3 - 0.2 * k
-            for _, q in rows.iterrows():
-                ax.plot([q.q95_lo, q.q95_hi], [yk, yk], color=col, lw=1.4, alpha=0.35, solid_capstyle="round")
-            ax.plot(rows.q95, [yk] * len(rows), "o", color=col, ms=5, mec="white", mew=0.8, label=lab if y == 0 else None)
+            for i, (_, q) in enumerate(rows.iterrows()):  # one line per run
+                yi = yk + 0.055 * ((len(rows) - 1) / 2 - i)
+                ax.plot([q.q95_lo, q.q95_hi], [yi, yi], color=col, lw=1.2, alpha=0.4, solid_capstyle="round")
+                ax.plot(q.q95, yi, "o", color=col, ms=3.5, mec="white", mew=0.5, label=lab if y == i == 0 else None)
     ax.set_yticks(range(len(fams)), [LABEL[f] for f in reversed(fams)])
     ax.tick_params(axis="y", labelcolor=INK, length=0), ax.grid(axis="y", visible=False)
     ax.set(title="Worst-side loss, 95% quantile (points)", ylim=(-0.6, len(fams) - 0.4)), ax.set_xlim(left=0)
@@ -254,19 +256,43 @@ def law(run):
     g = t.groupby(["model", "feature"]).w1.mean().unstack()
     g = (g / g.loc["true-redraw"]).drop("true-redraw")
     g["fam"] = g.index.map(family)
-    fams = [f for f in ORDER if f in set(g.fam)]
+    fams, top = [f for f in ORDER if f in set(g.fam)], g[["return", "atm_1m", "skew_1m"]].to_numpy().max()
     fig, axes = plt.subplots(1, 3, figsize=(6.8, 0.27 * len(fams) + 1.0), sharey=True, sharex=True)
     for ax, (f, name) in zip(axes, (("return", "Return"), ("atm_1m", "One-month volatility"), ("skew_1m", "One-month skew"))):
-        ax.axvspan(0, 1.5, color=GRID, alpha=0.6, lw=0), ax.axvline(1, color=MUTED, lw=1)
+        ax.axvspan(0.5, 1.5, color=GRID, alpha=0.6, lw=0), ax.axvline(1, color=MUTED, lw=1)
         for y, m in enumerate(reversed(fams)):
             x = g.loc[g.fam == m, f]
             ax.plot(x, [y] * len(x), "o", color=COLOR.get(m, MUTED), ms=6, mec="white", mew=0.8)
-        ax.set(title=name, ylim=(-0.6, len(fams) - 0.4)), ax.set_xlim(left=0), ax.grid(axis="y", visible=False)
+        ax.set(title=name, ylim=(-0.6, len(fams) - 0.4), xscale="log", xlim=(0.7, max(5, 1.3 * top))), ax.grid(axis="y", visible=False)
+        ax.set_xticks([t for t in (1, 2, 5, 10, 20, 50, 100) if t < 1.3 * max(5, top)]), ax.xaxis.set_major_formatter("{x:g}"), ax.minorticks_off()
     axes[0].set_yticks(range(len(fams)), [LABEL[f] for f in reversed(fams)])
     axes[0].tick_params(axis="y", labelcolor=INK, length=0)
-    axes[1].set_xlabel("distance to the true law / distance between two samples of the true law")
+    axes[1].set_xlabel("distance to the true law / distance between two samples of the true law (log scale)")
     fig.tight_layout()
     save(fig, "law")
+
+
+def drift(run):
+    """Controls with the true law: a known drift of the index, and the cost of A = 0 with and without quote noise."""
+    t = pd.read_csv(run.out / "drift.csv")
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.8, 2.7), width_ratios=(1.8, 1))
+    styles = (("free A", "free $A$", BLUE), ("+rw", "free $A$, reweighted", AQUA), ("+a0", "$A=0$", ORANGE), ("+a0+rw", "$A=0$, reweighted", VIOLET))
+    for i, (option, lab, col) in enumerate(styles):
+        g = t[(t.quotes == "noisy") & (t.option == option)]
+        x = g.drift + 0.022 * (i - 1.5)
+        ax.vlines(x, g.q95_lo, g.q95_hi, color=col, lw=1.4, alpha=0.4)
+        ax.plot(x, g.q95, "o-", color=col, lw=1.6, ms=4.5, mec="white", mew=0.6, label=lab)
+    ax.set(xlabel="drift added to the index (daily standard deviations)", xticks=sorted(set(t.drift)), title="Worst-side loss, exceeded in 5% of cases (points)")
+    ax.set_ylim(top=5.6), ax.legend(ncol=2, loc="upper left")
+    for x, quotes in enumerate(("noisy", "clean")):
+        q = t[(t.quotes == quotes) & (t.drift == 0) & (t.option == "+a0")].iloc[0]
+        bx.vlines(x, q.vs_free_A_lo, q.vs_free_A_hi, color=ORANGE, lw=1.6, alpha=0.5)
+        bx.plot(x, q.vs_free_A, "o", color=ORANGE, ms=6, mec="white", mew=0.6)
+    bx.axhline(0, color=MUTED, lw=1)
+    bx.set(xlim=(-0.6, 1.6), xticks=(0, 1), xticklabels=("noisy quotes", "clean quotes"), title="Cost of $A=0$, no drift (points)")
+    bx.grid(axis="x", visible=False)
+    fig.tight_layout()
+    save(fig, "drift")
 
 
 def sweep(run):
@@ -278,7 +304,7 @@ def sweep(run):
         ax[0].plot(q.step, q.train, ":", color=col), ax[0].plot(q.step, q.val, "-", color=col, label=name)
     lo = c[c.step >= 1000][["train", "val"]].to_numpy()
     ax[0].set(title="Loss: validation (line), training (dots)", xlabel="step", ylim=(0.97 * lo.min(), 1.05 * lo.max()))
-    ax[0].legend()
+    ax[0].legend(loc="upper right")
     t = t.sort_values("crps_ratio", ascending=False)
     ax[1].plot(t.crps_ratio, range(len(t)), "o", color=BLUE, ms=6), ax[1].axvline(1, color=MUTED, lw=1)
     ax[1].set_yticks(range(len(t)), t.trial), ax[1].tick_params(axis="y", labelcolor=INK, length=0)
@@ -290,7 +316,7 @@ def sweep(run):
 def loss(run):
     """Training and validation loss of every pretrained model."""
     files = sorted(run.out.glob("loss_*.csv"))
-    fig, ax = plt.subplots(figsize=(4.2, 2.4))
+    fig, ax = plt.subplots(figsize=(4.6, 2.6))
     seen = set()
     for f in files:
         t, fam = pd.read_csv(f), family(f.stem.removeprefix("loss_"))
@@ -299,7 +325,7 @@ def loss(run):
             ax.plot(t.step, t[col], ls, color=COLOR[fam], lw=1.4, label=None if key in seen else key)
             seen.add(key)
     ax.set(xlabel="step", ylabel="noise-prediction error", yscale="log")
-    ax.legend()
+    ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
     save(fig, "loss")
 
 
@@ -309,10 +335,8 @@ def tables(run):
     w, c, rows = hedging_rows(run), hedging_rows(run, "cumulative"), []
 
     def cell(t, col):
-        """Value, then the 95% interval (one run) or the range over the runs."""
-        x = t[col]
-        lo, hi = (x.min(), x.max()) if len(x) > 1 else (t[f"{col}_lo"].iloc[0], t[f"{col}_hi"].iloc[0])
-        return f"{x.mean():.2f} & {{\\scriptsize {lo:.1f} to {hi:.1f}}}"
+        """Mean over the runs, then the 95% interval. With several runs: from the lowest to the highest bound."""
+        return f"{t[col].mean():.2f} & {{\\scriptsize {t[f'{col}_lo'].min():.1f} to {t[f'{col}_hi'].max():.1f}}}"
 
     for f in ORDER:
         a, b = (t[(t.fam == f) & (t.option == "")] for t in (w, c))
@@ -327,7 +351,7 @@ def tables(run):
     t["fam"] = t.model.map(family)
     g = t.groupby(["fam", "feature"])[["w1", "abs_bias", "sd_ratio"]].mean().unstack()
     feats = {"return": "Return", "atm_1m": "ATM 1m", "atm_1y": "ATM 1y", "skew_1m": "Skew 1m"}
-    fams = [f for f in ("true-redraw", "historical", "pca-var", "base", "moves", "ft-physical", "ft-standardised", "moves-ft-physical", "moves-ft-standardised", "s10") if f in g.index]
+    fams = [f for f in ("true-redraw", "historical", "pca-var", "base", "moves", "ft-physical", "ft-standardised", "moves-ft-physical", "moves-ft-standardised", "s10", "authors") if f in g.index]
     rows = [" & ".join([LABEL[f]] + [f"{g.loc[f, (s, k)]:.2f}" for k in feats for s in ("w1", "sd_ratio")]) + r" \\" for f in fams]
     top = " & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{v}}}" for v in feats.values()) + r" \\"
     body = [r"\begin{tabular}{l" + "rr" * len(feats) + "}", r"\toprule", top, " & " + " & ".join([r"$W_1$ & sd"] * len(feats)) + r" \\",
@@ -345,7 +369,7 @@ def tables(run):
     print("saved tables")
 
 
-ALL = {f.__name__: f for f in (toy, for_slides, market, trajectory, rollout, law, arbitrage, hedging, reweighting, sweep, loss, tables)}
+ALL = {f.__name__: f for f in (toy, for_slides, market, trajectory, rollout, law, arbitrage, hedging, reweighting, drift, sweep, loss, tables)}
 
 
 def main():
@@ -358,7 +382,10 @@ def main():
     if run.name != "full":  # a trial run must never overwrite the figures of the report
         FIG, TAB = Path(f"runs/{run.name}/figures"), Path(f"runs/{run.name}/tables")
     for name in ALL if a.name == "all" else [a.name]:
-        ALL[name](run)
+        try:
+            ALL[name](run)
+        except FileNotFoundError as e:
+            raise SystemExit(f"Figure '{name}' needs {e.filename}, which does not exist. Run the experiments first (make full, or make data).") from None
 
 
 if __name__ == "__main__":
