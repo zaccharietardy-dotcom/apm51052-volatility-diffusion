@@ -1,11 +1,11 @@
-# make fast   : whole pipeline in small, about five minutes on a CPU (numbers have no meaning)
+# make fast   : whole pipeline in small, about seven minutes on a CPU (numbers have no meaning)
 # make full   : everything behind the report, from scratch (GPU, several hours)
 # make figures: every figure and table, from saved outputs. One target per figure below.
 CONFIG ?= configs/full.yaml
 SEEDS  ?= 0 1 2
 PY     := uv run python
 RUN    := $(PY) -m voldiff.pipeline
-FIGS   := for_slides market trajectory rollout law arbitrage hedging reweighting drift loss tables
+FIGS   := for_slides market trajectory rollout law arbitrage hedging reweighting drift tables
 
 # the main variant is written once, in the configuration. The levels version (base) always goes with it
 MAIN   := $(shell sed -n 's/^main: *//p' $(CONFIG))
@@ -55,13 +55,13 @@ sample:
 evaluate:
 	$(RUN) law --config $(CONFIG) --tags pca-var historical $(GEN)
 	$(RUN) hedge --config $(CONFIG) --tags unhedged delta delta-vega oracle-exact $(REFS) $(GEN)
-	$(RUN) hedge --config $(CONFIG) --tags $(foreach m,pca-var oracle $(MAINS),$(m)+rw $(m)+a0 $(m)+a0+rw)
+	$(RUN) hedge --config $(CONFIG) --tags $(foreach m,pca-var oracle $(MAINS),$(m)+rw $(m)+a0 $(m)+a0+rw) historical+a0
 	$(RUN) table --config $(CONFIG)
 	$(PY) scripts/verdict.py --config $(CONFIG)
 	$(PY) scripts/checks.py --config $(CONFIG)
-	$(PY) scripts/drift.py run --config $(CONFIG)
-	$(PY) scripts/drift.py table --config $(CONFIG)
-	$(PY) scripts/report_numbers.py --config $(CONFIG)
+	$(PY) scripts/drift.py --config $(CONFIG)
+	$(PY) scripts/quote_error.py --config $(CONFIG)
+	$(PY) scripts/jumps.py --config $(CONFIG)
 
 # --- figures and tables ---------------------------------------------------------------
 fig-toy:

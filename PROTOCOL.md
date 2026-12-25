@@ -186,3 +186,16 @@ does not show that it works there.
      version" and (d) "better than Gaussian scenarios": the interval of the paired difference of the 95 % loss is below 0, at the level 97.5 % (two comparisons). An
      interval above 0 for the three trainings is written "worse". Everything else is written "not shown".
    - *Check:* the rows of all other models in `law.csv`, `arbitrage.csv` and `hedging.csv` must be the same before and after. Otherwise the earlier files are put back.
+20. **24 December 2026, about 17:05, after the results were read. A diagnostic, not a test.** The model of moves violates the butterfly
+    condition about as often as past moves drawn at random (82 % and 80 %, against 29 % under the true law), and removing `A` does not
+    cost it anything visible. One explanation would account for both: tomorrow's scenarios keep today's quote error. In our market this
+    error is known, so `scripts/quote_error.py` measures the share of it that remains in the mean of the scenarios (0: removed, 1: kept).
+    It was written after seeing the results, to explain them. It changes no model, rule, threshold or answer. It is reported as such.
+   - *Extended at about 17:15*, after a reader objected that this slope alone proves neither point. We subtract the known error from the scenarios
+     and count the violations again. We count them for true scenarios with three quote errors instead of one. We also run past moves with A = 0
+     (row `historical+a0` of `verdict.csv`): they keep the whole error by construction, so the explanation predicts no visible cost.
+21. **25 December 2026, after all results. The code is shortened, no result changes.** Commit `941838b` holds the version that produced every number of the
+    report. We then removed what only served our long runs on a shared machine (time slots, resumed trainings, checks of old files), an unused sampler,
+    two figures or tables that the report does not use, and three scripts: `select_setting.py` (its rule is now in `sweep.py`), `rng_effect.py` (change 8)
+    and `report_numbers.py`, a list of numbers copied from the other result files. Before and after,
+    `make fast` was run on one CPU and its result files compared: see the README.
