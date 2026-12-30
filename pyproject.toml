@@ -1,12 +1,15 @@
 [project]
 name = "voldiff"
-version = "0.1.0"
-description = "Adaptive sequential diffusion for implied-volatility surfaces, validated on a synthetic Bates market (MAP552 project 3b)"
+version = "0.2.0"
+description = "Diffusion models for volatility surfaces and option hedging"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy>=2.0", "scipy>=1.14", "torch>=2.5", "pandas>=2.2", "matplotlib>=3.9", "pyyaml>=6.0"]
+dependencies = ["numpy>=2.0", "scipy>=1.14", "torch>=2.5", "pandas>=2.2", "matplotlib>=3.9"]
+
+[project.scripts]
+voldiff = "voldiff.__main__:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-xdist>=3.6", "jupyter>=1.1", "nbconvert>=7.16", "ipykernel>=6.29", "ruff>=0.8"]
+dev = ["pytest>=8", "ruff>=0.8"]
 
 [build-system]
 requires = ["hatchling"]
@@ -21,3 +24,6 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "C4"]

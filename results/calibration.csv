@@ -1,0 +1,15 @@
+,"S&P 500, 2000-2023","Model, median path","S&P 500, training","Simulated, training","S&P 500, test","Simulated, test"
+volatility,0.199,0.21,0.192,0.211,0.223,0.258
+log kurtosis,2.577,2.343,2.45,3.133,2.766,2.532
+VIX median,18.23,17.909,17.65,16.677,20.52,18.993
+VIX 5%,11.222,12.617,10.99,12.587,12.528,13.333
+VIX 95%,35.308,30.517,35.694,31.809,34.06,37.476
+VIX 99%,54.417,51.981,53.446,56.703,57.29,72.688
+"log VIX autocorrelation, 21 days",0.801,0.681,0.834,0.645,0.613,0.735
+"log VIX autocorrelation, 126 days",0.482,0.115,0.546,0.067,0.134,0.004
+correlation of return and log VIX change,-0.728,-0.648,-0.732,-0.575,-0.717,-0.634
+worst day,-0.128,-0.111,-0.095,-0.12,-0.128,-0.128
+days beyond 5%,39.0,43.0,27.0,42.0,12.0,22.0
+VIX maximum,82.69,78.881,80.86,80.86,82.69,82.69
+days with VIX above 40,188.0,144.5,153.0,125.0,35.0,60.0
+days for the VIX to fall from its peak to 40,24.0,71.161,,,,
