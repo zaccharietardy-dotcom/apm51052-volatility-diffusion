@@ -65,7 +65,7 @@
 
 | Value | Meaning | Source |
 | --- | --- | --- |
-| kappa 5.94, theta 0.026, xi 0.39, rho -0.935, lam 2.65, mu_j -0.016, sigma_j 0.0267, mu_v 0.269 | dynamics | Data, fitted by `make calibrate` |
+| kappa 5.94, theta 0.026, xi 0.39, rho -0.935, lam 2.65, mu_j -0.016, sigma_j 0.0267, mu_v 0.269 | dynamics | Data, random search on the statistics of `results/calibration.csv` |
 | 0.3 crises per year | frequency | Data: 7 in 23 years |
 | -9.47% and VIX 80.86, -12.77% and VIX 82.69 | the two pinned crises | Data: 2008 and 2020 |
 | 50 quotes per day, error 0.02 | noise | fitted to Figure 3 and daily VIX moves |

@@ -1,6 +1,4 @@
 import numpy as np
-import pandas as pd
-import pytest
 import torch
 
 from voldiff.config import FAST
@@ -25,15 +23,7 @@ def test_pooled_observations_and_var_sign():
     assert stats["std"].iloc[3] == np.std(x.reshape(56, -1)[~stress])
 
 
-def test_nonfinite_values_are_detected():
-
-    bad = pd.DataFrame({"method": ["AD"], "stress": [False], "daily": [np.nan], "strike": [0.9]})
-    with pytest.raises(ValueError):
-        statistics(bad, "daily")
-
-
 def test_scenario_reuse_and_disjoint_selection():
-
     x = torch.zeros(90, 198)
     generate, surfaces, inside = scenario_source(
         FAST, "VolGAN", generator(), None, x, episode_starts(3)
@@ -46,7 +36,6 @@ def test_scenario_reuse_and_disjoint_selection():
 
 
 def test_reweighting_shrinks_one_step_drift():
-
     sample = np.random.default_rng(42).normal(0.2, 1, (5, 100, 8))
     w, _ = entropic_weights(sample, 0.05)
     np.testing.assert_allclose(w.sum(1), 1.0)

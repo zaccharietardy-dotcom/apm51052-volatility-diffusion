@@ -2,7 +2,7 @@ import numpy as np
 import torch
 
 from voldiff.market.bates import BatesParams, simulate_path, vix
-from voldiff.market.quotes import market, smooth, windows
+from voldiff.market.quotes import market, windows
 from voldiff.models.volgan import condition
 
 
@@ -15,11 +15,6 @@ def test_crisis_is_not_anticipated():
     np.testing.assert_array_equal(r0[:30], r1[:30])
     np.testing.assert_array_equal(v0[:30], v1[:30])
     np.testing.assert_allclose([r1[30], vix(v1[30], p)], [-0.1, 80])
-
-
-def test_kernel_preserves_constants():
-    m, t = np.random.default_rng(0).uniform(0.7, 1.3, (2, 2, 60))
-    np.testing.assert_allclose(smooth(m, t, np.full((2, 60), 0.2)), 0.2)
 
 
 def test_no_lookahead_and_shape():

@@ -8,7 +8,7 @@ The authors' code, revision 479a920, on SPX quotes. Their OptionMetrics data are
 2. Run, from the root of the repository:
 
 ```sh
-real/run.sh setup              # authors' code, its environment, its tests, equivalence of the two codes
+real/run.sh setup              # authors' code, its environment, its tests
 real/run.sh data <folder>      # quotes in the authors' format, surfaces, training windows
 real/run.sh train 0            # one repetition, about 2 hours on an M4 Max. Then 1 and 2
 real/run.sh compare            # results/real: tables, intervals, figure
@@ -18,7 +18,7 @@ real/run.sh compare            # results/real: tables, intervals, figure
 |---|---|
 | `convert.py` | cleans quotes, recomputes implied volatilities, writes the authors' layout |
 | `pretrain.py` | their training script with its outputs in `work/` |
-| `finetune_real.py`, `equivalence.py` | our faster fine-tuning loop, and the check that it matches theirs |
+| `finetune_real.py` | our faster fine-tuning loop on their network |
 | `volgan_real.py` | our VolGAN on the same surfaces |
 | `backtest.py` | their backtest, with scenarios shared by the six strikes |
 | `compare_real.py` | reading rules of [the protocol](../docs/PROTOCOL_REAL.md) |

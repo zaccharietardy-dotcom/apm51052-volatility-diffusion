@@ -8,14 +8,8 @@ from torch import nn
 from ..market.surface import M_GRID, N_GRID, N_M, N_TAU, TAU_GRID
 
 ANNUAL = math.sqrt(252)
-
-
 CONTEXT = N_GRID + 3
-
-
 OUTPUT = N_GRID + 1
-
-
 LATENT = 32
 
 

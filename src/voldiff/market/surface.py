@@ -7,14 +7,8 @@ from .bates import BatesParams, otm_prices
 from .black_scholes import implied_vol
 
 M_GRID = np.array([0.6, 0.7, 0.8, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2, 1.3, 1.4])
-
-
 TAU_GRID = np.array([1 / 252, 1 / 52, 2 / 52, 1 / 12, 1 / 6, 1 / 4, 1 / 2, 3 / 4, 1.0])
-
-
 N_TAU, N_M = TAU_GRID.size, M_GRID.size
-
-
 N_GRID = N_TAU * N_M
 
 

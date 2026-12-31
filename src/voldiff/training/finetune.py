@@ -1,7 +1,5 @@
 """Online LoRA fine-tuning against static arbitrage."""
 
-import time
-
 import torch
 from torch.nn.utils import parametrize
 
@@ -43,6 +41,7 @@ def update(model, ref, opt, batch):
 
 
 def finetune(cfg, out, repeat=0):
+    """Write ft.pt from base.pt."""
     ck = load(out / "base.pt")
     if ck["epoch"] != cfg.epochs:
         raise ValueError("Pretraining still incomplete")
@@ -53,23 +52,8 @@ def finetune(cfg, out, repeat=0):
     ref = ref.eval().requires_grad_(False).to(DEVICE)
     model = adapt(ref)
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=1e-4)
-    path = out / "lora.pt"
-    start = 0
-    if path.exists():
-        state = load(path)
-        model.load_state_dict(state["model"])
-        opt.load_state_dict(state["opt"])
-        start = state["step"]
-    steps = cfg.tune_steps
-    print(f"{DEVICE} {ck['spec']} start {start} training steps {steps}", flush=True)
-    for step in range(start + 1, steps + 1):
+    for step in range(1, cfg.tune_steps + 1):
         torch.manual_seed(seed + step)
-        begin = time.monotonic()
         loss, kl = update(model, ref, opt, cfg.tune_batch)
-        print(
-            f"step {step}/{steps} L={loss:.6g} KL={kl:.6g} {time.monotonic() - begin:.2f} s",
-            flush=True,
-        )
-        if step == 1 or step % 5 == 0 or step == steps:
-            save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step}, path)
+        print(f"step {step}/{cfg.tune_steps} L={loss:.6g} KL={kl:.6g}", flush=True)
     save(folded(model), out / "ft.pt")

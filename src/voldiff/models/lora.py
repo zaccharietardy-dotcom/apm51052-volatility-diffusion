@@ -17,7 +17,6 @@ class LowRank(nn.Module):
         self.b = nn.Parameter(layer.weight.new_zeros(layer.out_features, rank))
 
     def forward(self, weight):
-        """Clean day predicted at position pos of each sequence."""
         return weight + 2 * (self.b @ self.a)
 
 

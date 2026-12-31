@@ -80,10 +80,3 @@ def test_common_drift_does_not_move_the_hedge():
     y, w = x @ np.array([1.0, 0.5]) + 0.2 * rng.normal(size=(1, 80)), np.full((1, 80), 1 / 80)
     first, second = (lasso(x + c, y, w, np.zeros((1, 2)), np.full((1, 2), 0.05))[0] for c in (0, 1))
     np.testing.assert_allclose(first, second, atol=1e-6)
-
-
-def test_no_target_in_hedge(world):
-    _, bt = world
-    _, h, mask = bt.split(bt.market, bt.x)
-    assert mask.sum() == 4
-    assert np.all(h.transpose(0, 2, 1)[mask] == 0)

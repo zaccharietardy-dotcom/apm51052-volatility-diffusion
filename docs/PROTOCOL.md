@@ -4,7 +4,7 @@ Written on 30 December 2026, before any model of this second study was trained.
 
 ## Why a second study
 
-The first one is kept in `results/v1-announced-stress` (code at commit 8033af9). Its results were
+The first one is kept in `results/v1-announced-stress` (summary tables only). Its results were
 read before this protocol was written. Four choices made it an unfair test of the paper:
 
 - The stress period was a known schedule. Option prices rose months ahead, producing surfaces
@@ -16,7 +16,7 @@ read before this protocol was written. Four choices made it an unfair test of th
   `backtest_diffusion.py`) tabulates the error accumulated since the start of the episode.
 
 The networks, their settings and the hedging rules do not change. The market was set from market
-statistics alone, before any training or hedge (`make calibrate`, output in
+statistics alone, before any training or hedge (statistics in
 `results/calibration.csv`). Targets are computed from public series on the paper's dates: S&P 500
 closes (Yahoo Finance) and the VIX (FRED, series VIXCLS). Frequencies of static arbitrage are
 measured on the bitmap of Figure 3. These series set the simulator. No model sees them.

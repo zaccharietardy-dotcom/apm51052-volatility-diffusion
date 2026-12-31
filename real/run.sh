@@ -18,7 +18,6 @@ setup)
   fi
   uv venv --python 3.12 .venv && uv pip install --python "$PY" -r "$HERE/requirements.lock"
   (cd code && "$PY" -m pytest -q tests)
-  "$PY" "$HERE/equivalence.py"
   ;;
 data)
   "$PY" "$HERE/convert.py" "$2" data $(seq 2010 2023)

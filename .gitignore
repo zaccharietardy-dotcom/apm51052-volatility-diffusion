@@ -6,15 +6,9 @@ runs/
 .DS_Store
 ._*
 results/fast/
-report/*.aux
-report/*.log
-slides/*.aux
-slides/*.log
-report/main.pdf
-slides/main.pdf
-report/supplement.pdf
 
 results/v1-announced-stress/errors.csv
 results/v1-announced-stress/surfaces.npz
 
 real/work/
+results/**/tables.tex

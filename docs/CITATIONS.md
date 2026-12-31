@@ -51,4 +51,3 @@
 
 ## Software
 NumPy, SciPy, PyTorch, pandas, Matplotlib. Exact versions are in `uv.lock`.
-The report layout uses the public `polytechnique` LaTeX package (LaTeX Project Public License).

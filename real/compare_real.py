@@ -10,14 +10,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from voldiff.evaluation.compare import STATS, judge
 from voldiff.market.arbitrage import penalties
 
-STATS = {
-    "std": np.std,
-    "var5": lambda x: -np.quantile(x, 0.05),
-    "var1": lambda x: -np.quantile(x, 0.01),
-    "upper1": lambda x: np.quantile(x, 0.99),
-}
 CLASSICAL, LEARNED = ["unhedged", "delta", "delta_vega"], ["volgan", "base", "ft"]
 PAIRS = [
     ("base", "delta"),
@@ -54,20 +49,12 @@ def errors(folder):
     return table.assign(covid=table.window_start.between("2020-02-13", "2020-07-21"))
 
 
-def interval(table, a, b, stat, draws=2000):
-    """Gap in each repetition and 95% interval of its mean, whole windows redrawn."""
-    blocks = [
-        [g[[a, b]].to_numpy() for _, g in run.groupby("window_start")]
+def split(table, m):
+    """Errors of one method, by repetition and window."""
+    return [
+        [g[m].to_numpy() for _, g in run.groupby("window_start")]
         for _, run in table.groupby("seed")
     ]
-
-    def gap(index):
-        pooled = [np.concatenate([run[i] for i in index]) for run in blocks]
-        return [stat(x[:, 0]) - stat(x[:, 1]) for x in pooled]
-
-    n = len(blocks[0])
-    index = np.random.default_rng(0).integers(0, n, (draws, n))
-    return np.array(gap(range(n))), np.quantile([np.mean(gap(i)) for i in index], [0.025, 0.975])
 
 
 def frequencies(folder):
@@ -110,7 +97,7 @@ def draw(table, path):
 
 
 def commands(table, gaps, arbitrage):
-    """LaTeX commands with every number quoted in the report."""
+    """LaTeX commands with every number."""
 
     def name(*words):
         return "Real" + "".join(w.title() for x in words for w in x.replace("_", " ").split())
@@ -135,20 +122,17 @@ def commands(table, gaps, arbitrage):
 def main(folder, out):
     """Apply the reading rules of docs/PROTOCOL_REAL.md."""
     everything = errors(folder)
-    rows, gaps = [], []
-    for period, block in (("all", everything), ("calm", everything[~everything.covid])):
+    periods = {"all": everything, "calm": everything[~everything.covid]}
+    rows = []
+    for period, block in periods.items():
         for m in CLASSICAL + LEARNED:
-            for s, stat in STATS.items():
+            for s, stat in (
+                {"std": np.std, "var5": lambda x: -np.quantile(x, 0.05)} | STATS
+            ).items():
                 v = [stat(run[m].to_numpy()) for _, run in block.groupby("seed")]
                 rows.append([period, m, s, np.mean(v), min(v), max(v)])
-        for a, b in PAIRS:
-            for s in ("std", "var1", "upper1"):
-                g, (low, high) = interval(block, a, b, STATS[s])
-                shown = bool((g < 0).all() and high < 0)
-                gaps.append([period, a, b, s, g.mean(), g.min(), g.max(), low, high, shown])
     table = pd.DataFrame(rows, columns=["period", "method", "stat", "mean", "min", "max"])
-    columns = ["period", "method", "against", "stat", "mean", "min", "max", "low", "high", "shown"]
-    gaps, arbitrage = pd.DataFrame(gaps, columns=columns), frequencies(folder)
+    gaps, arbitrage = judge(periods, PAIRS, split), frequencies(folder)
     out.mkdir(parents=True, exist_ok=True)
     for file, t in (("table", table), ("comparisons", gaps), ("arbitrage", arbitrage)):
         t.to_csv(out / f"{file}.csv", index=False, float_format="%.4f")

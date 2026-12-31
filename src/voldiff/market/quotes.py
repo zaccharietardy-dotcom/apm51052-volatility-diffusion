@@ -39,7 +39,7 @@ def states(ret, log_iv):
     return np.concatenate([log_iv, np.broadcast_to(ret[..., None], log_iv.shape)], -1).astype("f")
 
 
-def market(n, seed, event=None, variance=False):
+def market(n, seed, event=None):
     """Observed states (n, 198) and true log-IV surfaces (n, 99)."""
     rng = np.random.default_rng(seed)
     p = BatesParams()
@@ -50,7 +50,7 @@ def market(n, seed, event=None, variance=False):
     data = states(ret, np.log(observed))
     if not np.isfinite(data).all():
         raise ValueError("Non-finite synthetic observations")
-    return (data, true, v) if variance else (data, true)
+    return data, true
 
 
 def windows(x):

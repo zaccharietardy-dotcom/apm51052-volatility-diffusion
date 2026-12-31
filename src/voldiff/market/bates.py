@@ -5,14 +5,12 @@ from dataclasses import dataclass
 import numpy as np
 
 DT = 1.0 / 252.0
-
-
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(1200)
 
 
 @dataclass(frozen=True)
 class BatesParams:
-    """Bates dynamics with rare joint crises, fitted by market/calibration.py."""
+    """Bates dynamics with rare joint crises."""
 
     kappa: float = 5.94
     theta: float = 0.026
@@ -25,11 +23,6 @@ class BatesParams:
     mu_c: float = -0.05
     sigma_c: float = 0.03
     mu_v: float = 0.269
-
-    @property
-    def feller(self) -> float:
-        """Above 1, the variance never reaches zero."""
-        return 2 * self.kappa * self.theta / self.xi**2
 
     @property
     def kbar(self) -> float:

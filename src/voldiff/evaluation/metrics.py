@@ -40,21 +40,8 @@ def statistics(errors, column):
                     raise ValueError(f"Invalid backtest for {name}, {period}, {strike}")
                 q = -np.quantile(x, [0.05, 0.025, 0.01])
                 rows.append([name, period, strike, len(x), x.mean(), np.median(x), x.std(), *q])
-    return pd.DataFrame(
-        rows,
-        columns=[
-            "method",
-            "period",
-            "strike",
-            "n",
-            "mean",
-            "median",
-            "std",
-            "var5",
-            "var2.5",
-            "var1",
-        ],
-    )
+    columns = "method period strike n mean median std var5 var2.5 var1".split()
+    return pd.DataFrame(rows, columns=columns)
 
 
 def coverage(ret, log_iv, data, today):

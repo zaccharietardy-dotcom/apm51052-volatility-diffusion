@@ -1,7 +1,5 @@
 """Adversarial training of VolGAN."""
 
-import time
-
 import torch
 from torch import nn
 from torch.nn.functional import softplus
@@ -31,16 +29,8 @@ def train_volgan(cfg, out, repeat=0):
     optim_g = torch.optim.RMSprop(gen.parameters(), lr=1e-4)
     optim_d = torch.optim.RMSprop(disc.parameters(), lr=1e-4)
     warm, epochs = cfg.gan_warm, cfg.gan_epochs
-    path = out / "volgan.pt"
-    start, weights = 0, torch.zeros(2)
-    if path.exists():
-        ck = load(path)
-        start, weights = ck["epoch"], ck["weights"]
-        for net, name in [(gen, "gen"), (disc, "disc"), (optim_g, "optim_g"), (optim_d, "optim_d")]:
-            net.load_state_dict(ck[name])
-    ratios = []
-    then = time.monotonic()
-    for epoch in range(start + 1, warm + epochs + 1):
+    weights, ratios = torch.zeros(2), []
+    for epoch in range(1, warm + epochs + 1):
         torch.manual_seed(seed + epoch)
         for ix in torch.randperm(len(days)).split(100):
             c = cond[ix]
@@ -64,21 +54,6 @@ def train_volgan(cfg, out, repeat=0):
             weights = torch.stack(ratios).mean(0)
         if not torch.isfinite(loss):
             raise ValueError("Nonfinite GAN loss")
-        if epoch in (1, warm, warm + epochs) or epoch % 250 == 0:
-            print(
-                f"epoch {epoch}/{warm + epochs} G={loss.item():.4f} D={dloss.item():.4f} "
-                f"{(time.monotonic() - then) / (epoch - start):.3f} s/epoch",
-                flush=True,
-            )
-            if epoch >= warm:
-                save(
-                    {
-                        "epoch": epoch,
-                        "weights": weights,
-                        "gen": gen.state_dict(),
-                        "disc": disc.state_dict(),
-                        "optim_g": optim_g.state_dict(),
-                        "optim_d": optim_d.state_dict(),
-                    },
-                    path,
-                )
+        if epoch % 250 == 0:
+            print(f"epoch {epoch} G={loss.item():.4f} D={dloss.item():.4f}", flush=True)
+    save({"epoch": warm + epochs, "gen": gen.state_dict()}, out / "volgan.pt")

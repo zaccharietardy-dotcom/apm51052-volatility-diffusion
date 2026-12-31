@@ -138,7 +138,4 @@ class Backtest:
         trade = np.abs(np.diff(phi, axis=1, prepend=0))
         fees = (cost * trade).sum(-1)
         gain = (phi * dh).sum(-1)
-        return {
-            "daily": dv - a - gain,
-            "cumulative": np.cumsum(dv - gain + fees, 1),
-        }
+        return {"daily": dv - a - gain, "cumulative": np.cumsum(dv - gain + fees, 1)}

@@ -7,7 +7,7 @@ export SOURCE_DATE_EPOCH := 1797980400
 STAGES := train volgan finetune evaluate
 VOLDIFF := $(PYTHON) -m voldiff
 
-.PHONY: test fast full figures calibrate report slides supplement
+.PHONY: test fast full figures
 
 test:
 	$(PYTHON) -m pytest
@@ -22,15 +22,3 @@ full:
 
 figures:
 	$(VOLDIFF) figures
-
-calibrate:
-	$(VOLDIFF) calibrate
-
-report:
-	cd report && tectonic main.tex
-
-slides:
-	cd slides && tectonic main.tex
-
-supplement:
-	cd report && tectonic supplement.tex

@@ -31,7 +31,7 @@ The six strikes share the same draws on a given date, which divides sampling tim
 
 Fine-tuning uses our loop, five times faster on this machine. On the same weights and draws, the two codes
 agree: network output within 1.2e-7, reward and KL penalty to six digits, clipped gradient within 1.3e-6 for a
-largest entry of 0.12 (`real/equivalence.py`).
+largest entry of 0.12 (checked before training).
 
 ## Reading rules
 - Three training seeds: 20260623, 20360623, 20460623. Mean and range are reported, never the best.
