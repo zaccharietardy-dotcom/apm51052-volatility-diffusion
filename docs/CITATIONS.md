@@ -44,7 +44,10 @@
 - D. Duffie, J. Pan, K. Singleton (2000). *Transform analysis and asset pricing for affine jump-diffusions*. Econometrica 68(6). Variance jumps.
 
 ## Data
-- S&P 500 closes: Yahoo Finance, ^GSPC. VIX: FRED, series VIXCLS. Used to fit the simulator.
+- Real options: [optionsDX](https://www.optionsdx.com/), SPX, end of day, January 2010 to March 2023.
+  Free account. The files are not redistributed here.
+- S&P 500 closes: Yahoo Finance, ^GSPC. VIX: FRED, series VIXCLS. Used to fit the simulator
+  and to drop days when the exchange was closed.
 
 ## Software
 NumPy, SciPy, PyTorch, pandas, Matplotlib. Exact versions are in `uv.lock`.
